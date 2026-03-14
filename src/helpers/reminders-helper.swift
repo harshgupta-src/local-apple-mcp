@@ -149,7 +149,11 @@ func fetchAllReminders(in calendars: [EKCalendar]?) -> [EKReminder] {
 let targetCalendars: [EKCalendar]?
 if let name = listName {
     let matched = store.calendars(for: .reminder).filter { $0.title == name }
-    targetCalendars = matched.isEmpty ? nil : matched
+    if matched.isEmpty {
+        print("ERROR: List \"\(name)\" not found")
+        exit(1)
+    }
+    targetCalendars = matched
 } else {
     targetCalendars = nil
 }
