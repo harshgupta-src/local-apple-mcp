@@ -72,7 +72,7 @@ export function registerRemindersTools(server: McpServer): void {
   // ── Get Reminders ────────────────────────────────────────────────────────────
   server.tool(
     "get_reminders",
-    "Get reminders from Apple Reminders, optionally filtered by list and completion status. Uses JXA batch property fetching for fast queries even on large reminder databases.",
+    "Get reminders from Apple Reminders, optionally filtered by list and completion status. Uses the Swift `reminders-helper` (EventKit) backend for fast queries even on large reminder databases.",
     {
       listName: z
         .string()
