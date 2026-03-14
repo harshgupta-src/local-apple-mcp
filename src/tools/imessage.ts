@@ -350,11 +350,12 @@ return sqlResult`;
         .describe("Maximum number of matching messages to return (1–100, default 20)."),
     },
     async ({ query, limit }) => {
-      const safeQuery = escapeSQLString(query);
+      const sqlSafeQuery = escapeSQLString(query);
+      const appleScriptSafeQuery = escapeAppleScriptString(sqlSafeQuery);
 
       const script = `
 set dbPath to (POSIX path of (path to home folder)) & "Library/Messages/chat.db"
-set query to "SELECT COALESCE(NULLIF(c.display_name, ''), c.chat_identifier) as chat_name, datetime(m.date/1000000000 + 978307200, 'unixepoch', 'localtime') as sent_at, CASE WHEN m.is_from_me = 1 THEN 'Me' ELSE COALESCE(h.id, 'Unknown') END as sender, m.text as body FROM message m LEFT JOIN handle h ON m.handle_id = h.ROWID LEFT JOIN chat_message_join cmj ON m.ROWID = cmj.message_id LEFT JOIN chat c ON cmj.chat_id = c.ROWID WHERE m.text LIKE '%${safeQuery}%' COLLATE NOCASE ORDER BY m.date DESC LIMIT ${limit}"
+set query to "SELECT COALESCE(NULLIF(c.display_name, ''), c.chat_identifier) as chat_name, datetime(m.date/1000000000 + 978307200, 'unixepoch', 'localtime') as sent_at, CASE WHEN m.is_from_me = 1 THEN 'Me' ELSE COALESCE(h.id, 'Unknown') END as sender, m.text as body FROM message m LEFT JOIN handle h ON m.handle_id = h.ROWID LEFT JOIN chat_message_join cmj ON m.ROWID = cmj.message_id LEFT JOIN chat c ON cmj.chat_id = c.ROWID WHERE m.text LIKE '%${appleScriptSafeQuery}%' COLLATE NOCASE ORDER BY m.date DESC LIMIT ${limit}"
 set sqlResult to do shell script "sqlite3 " & quoted form of dbPath & " " & quoted form of query
 return sqlResult`;
 
