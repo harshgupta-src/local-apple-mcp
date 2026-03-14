@@ -18,7 +18,21 @@ async function resolveContact(nameOrNumber: string): Promise<{ resolved: string;
     return { resolved: nameOrNumber };
   }
   // Try to resolve as a contact name
-  const { stdout } = await execFileAsync(CONTACTS_HELPER, ["search", nameOrNumber]);
+  let stdout: string;
+  try {
+    const result = await execFileAsync(CONTACTS_HELPER, ["search", nameOrNumber]);
+    stdout = result.stdout;
+  } catch (err: any) {
+    const helperStdout = typeof err?.stdout === "string" ? err.stdout : err?.stdout?.toString?.() ?? "";
+    const helperStderr = typeof err?.stderr === "string" ? err.stderr : err?.stderr?.toString?.() ?? "";
+    const helperOutput = `${helperStdout}\n${helperStderr}`.trim();
+    if (helperOutput) {
+      throw new Error(
+        `Failed to resolve contact "${nameOrNumber}" via contacts-helper:\n${helperOutput}`
+      );
+    }
+    throw err;
+  }
   const lines = stdout.trim().split("\n").filter(l => l.includes("|"));
   if (lines.length === 0) {
     throw new Error(`No contact found matching "${nameOrNumber}". Please use a phone number or email instead.`);
