@@ -112,12 +112,27 @@ if command == "create" {
     reminder.title = rName
     reminder.calendar = targetCal
     if let dd = newDueDate, !dd.isEmpty {
-        let fmt = DateFormatter()
-        fmt.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        if let date = fmt.date(from: dd) {
-            reminder.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        var parsedDate: Date?
+
+        // Prefer ISO 8601 parsing (supports timezone/offset and fractional seconds)
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        parsedDate = isoFormatter.date(from: dd)
+
+        // Fallback to legacy fixed format to preserve existing behavior
+        if parsedDate == nil {
+            let legacyFormatter = DateFormatter()
+            legacyFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+            legacyFormatter.locale = Locale(identifier: "en_US_POSIX")
+            parsedDate = legacyFormatter.date(from: dd)
         }
+
+        guard let date = parsedDate else {
+            print("ERROR: Invalid due date format. Use ISO 8601, e.g. 2025-01-20T09:00:00Z")
+            exit(1)
+        }
+
+        reminder.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
     }
     if let nn = newNotes, !nn.isEmpty {
         reminder.notes = nn
