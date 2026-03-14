@@ -8,7 +8,7 @@
     "local-apple-mcp": "dist/index.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && swiftc src/helpers/reminders-helper.swift -o dist/reminders-helper -framework EventKit && swiftc src/helpers/contacts-helper.swift -o dist/contacts-helper -framework Contacts",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts"
   },

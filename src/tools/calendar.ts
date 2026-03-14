@@ -16,9 +16,9 @@ tell application "Calendar"
     set end of calList to (name of c)
   end repeat
   set AppleScript's text item delimiters to linefeed
-  set calString to calList as text
+  set output to calList as text
   set AppleScript's text item delimiters to ""
-  return calString
+  return output
 end tell`;
 
       try {
@@ -105,9 +105,9 @@ tell application "Calendar"
 end tell
 
 set AppleScript's text item delimiters to linefeed
-set result to eventList as text
+set output to eventList as text
 set AppleScript's text item delimiters to ""
-return result`;
+return output`;
 
       try {
         const result = await runAppleScript(script);
@@ -317,6 +317,71 @@ end if`;
         const errMsg = error instanceof Error ? error.message : String(error);
         return {
           content: [{ type: "text", text: `Failed to edit event: ${errMsg}` }],
+          isError: true,
+        };
+      }
+    }
+  );
+
+  // ── Delete Event ─────────────────────────────────────────────────────────────
+  server.tool(
+    "delete_calendar_event",
+    "Delete an event from Apple Calendar. Finds the first event matching the title within the search window and deletes it.",
+    {
+      title: z.string().describe("Title of the event to delete."),
+      searchStartDate: z
+        .string()
+        .describe('Start of the search window in ISO 8601 format (e.g. "2025-01-01T00:00:00").'),
+      searchEndDate: z
+        .string()
+        .describe('End of the search window in ISO 8601 format (e.g. "2025-12-31T23:59:59").'),
+      calendarName: z
+        .string()
+        .optional()
+        .describe("Name of the calendar to search. If omitted, searches all calendars."),
+    },
+    async ({ title, searchStartDate, searchEndDate, calendarName }) => {
+      const safeTitle = escapeAppleScriptString(title);
+      const startParts = parseDateString(searchStartDate);
+      const endParts = parseDateString(searchEndDate);
+      const calFilter = calendarName
+        ? `whose name is "${escapeAppleScriptString(calendarName)}"`
+        : "";
+
+      const script = `
+set searchStart to date "${startParts}"
+set searchEnd to date "${endParts}"
+set foundEvent to false
+
+tell application "Calendar"
+  set calList to every calendar ${calFilter}
+  repeat with c in calList
+    set matchingEvents to every event of c whose summary is "${safeTitle}" and start date ≥ searchStart and start date ≤ searchEnd
+    if (count of matchingEvents) > 0 then
+      delete (first item of matchingEvents)
+      set foundEvent to true
+      exit repeat
+    end if
+  end repeat
+  reload calendars
+end tell
+
+if foundEvent then
+  return "Event \\"${safeTitle}\\" deleted successfully"
+else
+  return "Error: No event named \\"${safeTitle}\\" found in the specified date range"
+end if`;
+
+      try {
+        const result = await runAppleScript(script);
+        return {
+          content: [{ type: "text", text: result }],
+          isError: result.startsWith("Error:"),
+        };
+      } catch (error) {
+        const errMsg = error instanceof Error ? error.message : String(error);
+        return {
+          content: [{ type: "text", text: `Failed to delete event: ${errMsg}` }],
           isError: true,
         };
       }
