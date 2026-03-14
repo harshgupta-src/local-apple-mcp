@@ -118,10 +118,12 @@ return "Message sent successfully"`;
         whereClause = `LOWER(c.display_name) = LOWER('${sqlRecipient}')`;
       }
 
+      const appleScriptWhereClause = escapeAppleScriptString(whereClause);
+
       // Query the iMessage SQLite database for recent messages from the chat
       const script = `
 set dbPath to (POSIX path of (path to home folder)) & "Library/Messages/chat.db"
-set query to "SELECT datetime(m.date/1000000000 + 978307200, 'unixepoch', 'localtime') as sent_at, CASE WHEN m.is_from_me = 1 THEN 'Me' ELSE COALESCE(h.id, 'Unknown') END as sender, COALESCE(m.text, '') as body FROM message m LEFT JOIN handle h ON m.handle_id = h.ROWID LEFT JOIN chat_message_join cmj ON m.ROWID = cmj.message_id LEFT JOIN chat c ON cmj.chat_id = c.ROWID WHERE ${whereClause} AND m.text IS NOT NULL ORDER BY m.date DESC LIMIT ${limit}"
+set query to "SELECT datetime(m.date/1000000000 + 978307200, 'unixepoch', 'localtime') as sent_at, CASE WHEN m.is_from_me = 1 THEN 'Me' ELSE COALESCE(h.id, 'Unknown') END as sender, COALESCE(m.text, '') as body FROM message m LEFT JOIN handle h ON m.handle_id = h.ROWID LEFT JOIN chat_message_join cmj ON m.ROWID = cmj.message_id LEFT JOIN chat c ON cmj.chat_id = c.ROWID WHERE ${appleScriptWhereClause} AND m.text IS NOT NULL ORDER BY m.date DESC LIMIT ${limit}"
 set sqlResult to do shell script "sqlite3 " & quoted form of dbPath & " " & quoted form of query
 return sqlResult`;
 
