@@ -193,7 +193,7 @@ return sqlResult`;
         .describe("Maximum total messages to retrieve across all chats (1–500, default 100)."),
     },
     async ({ date, limit }) => {
-      const safeDate = escapeSQLString(date);
+      const safeDate = escapeAppleScriptString(escapeSQLString(date));
 
       const script = `
 set dbPath to (POSIX path of (path to home folder)) & "Library/Messages/chat.db"
