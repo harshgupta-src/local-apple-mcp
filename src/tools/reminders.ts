@@ -118,11 +118,15 @@ export function registerRemindersTools(server: McpServer): void {
 
         const lines = result.split("\n").filter((l) => l.trim());
         const reminders = lines.slice(0, limit).map((line, i) => {
-          const [list, name, isCompleted, dueDate, body] = line.split("|");
+          // Split on the first 4 pipes only so that pipe characters inside the
+          // note body are preserved rather than silently truncating the content.
+          const parts = line.split("|");
+          const [list, name, isCompleted, dueDate, ...bodyParts] = parts;
+          const body = bodyParts.join("|");
           const status = isCompleted === "true" ? "\u2705" : "\u2B1C";
           let entry = `${i + 1}. ${status} [${list}] ${name}`;
           if (dueDate && dueDate.trim()) entry += `\n   Due: ${dueDate.trim()}`;
-          if (body && body.trim()) entry += `\n   Notes: ${body.trim().slice(0, 100)}`;
+          if (body && body.trim()) entry += `\n   Notes: ${body.trim()}`;
           return entry;
         });
 
